@@ -246,33 +246,26 @@ def dec_to_csv_str( a):
 
 import csv
 
-def save_results_csv(filename, balanced_values, balanced_vrm_values, nonbalanced_values):
+def save_results_csv(filename, regular_values, passive_bal_values ):
 
     header = [
-        [ "Note"                                    , ""     , ""     , ""      ] ,
-        [ "Balanced Pin Current"                    , "Ohms" , ""     , ""      ] ,
-        [ ""                                        , "Volt" , ""     , ""      ] ,
-        [ ""                                        , "Amps" , ""     , ""      ] ,
-        [ ""                                        , "Wire" , "Watts", ""      ] ,
-        [ ""                                        , "Wire" , "Watts", "Total" ] ,
-        [ ""                                        , "Load" , "Watts", ""      ] ,
-        [ ""                                        , "Load" , "Watts", "Total" ] ,
-        [ ""                                        , ""     , ""     , ""      ] ,
-        [ "Balanced VRM Power, Separate 11V inputs ", "Ohms" , ""     , ""      ] ,
-        [ ""                                        , "Volt" , ""     , ""      ] ,
-        [ ""                                        , "Amps" , ""     , ""      ] ,
-        [ ""                                        , "Wire" , "Watts", ""      ] ,
-        [ ""                                        , "Wire" , "Watts", "Total" ] ,
-        [ ""                                        , "Load" , "Watts", ""      ] ,
-        [ ""                                        , "Load" , "Watts", "Total" ] ,
-        [ ""                                        , ""     , ""     , ""      ] ,
-        [ "Balanced VRM Power, Common 11V inputs"   , "Ohms" , ""     , ""      ] ,
-        [ ""                                        , "Volt" , ""     , ""      ] ,
-        [ ""                                        , "Amps" , ""     , ""      ] ,
-        [ ""                                        , "Wire" , "Watts", ""      ] ,
-        [ ""                                        , "Wire" , "Watts", "Total" ] ,
-        [ ""                                        , "Load" , "Watts", ""      ] ,
-        [ ""                                        , "Load" , "Watts", "Total" ] ,
+        [ "Note"             , ""       , ""     , "" ] ,
+        [ "Regular"          , "r_wire" , "ohms" , "" ] ,
+        [ ""                 , "r_pin"  , "ohms" , "" ] ,
+        [ ""                 , "i_path" , "amps" , "" ] ,
+        [ ""                 , "p_wire" , "watts", "" ] ,
+        [ ""                 , "p_pin"  , "watts", "" ] ,
+        [ ""                 , "p_wire" , "watts", "total" ] ,
+        [ ""                 , "p_pin"  , "watts", "total" ] ,
+        [ ""                 , ""       , ""     , "" ] ,
+        [ "Passive Balance"  , "r_wire" , "ohms" , "" ] ,
+        [ ""                 , "r_pin"  , "ohms" , "" ] ,
+        [ ""                 , "i_path" , "amps" , "" ] ,
+        [ ""                 , "p_wire" , "watts", "" ] ,
+        [ ""                 , "p_pin"  , "watts", "" ] ,
+        [ ""                 , "p_wire" , "watts", "total" ] ,
+        [ ""                 , "p_pin"  , "watts", "total" ] ,
+        [ ""                 , ""       , ""     , "" ] ,
     ]
     
     #swap rows and columns, transpose
@@ -286,88 +279,90 @@ def save_results_csv(filename, balanced_values, balanced_vrm_values, nonbalanced
         writer.writerow(header_t[2])
         writer.writerow(header_t[3])
         
-        num_configs = max(len(balanced_values),
-        len(balanced_vrm_values),
-        len(nonbalanced_values))
+        num_configs = max(len(regular_values),
+        len(passive_bal_values))
         
         for cfg_idx in range(num_configs):
         
-            bal = balanced_values[cfg_idx] if cfg_idx < len(balanced_values) else None
+            reg = regular_values[cfg_idx] if cfg_idx < len(regular_values) else None
+            pas = passive_bal_values[cfg_idx] if cfg_idx < len(passive_bal_values) else None
             
-            bal_vrm = balanced_vrm_values[cfg_idx] if cfg_idx < len(balanced_vrm_values) else None
-            nbal = nonbalanced_values[cfg_idx] if cfg_idx < len(nonbalanced_values) else None
+            reg_len = len(reg["r_wire"]) if reg else 0
+            pas_len = len(pas["r_wire"]) if pas else 0
             
-            bal_len = len(bal["ohm_list_pins"]) if bal else 0
-            bal_vrm_len = len(bal_vrm["ohm_list_pins"]) if bal_vrm else 0
-            nbal_len = len(nbal["ohm_list_pins"]) if nbal else 0
-            
-            num_rows = max(bal_len, bal_vrm_len, nbal_len)
+            num_rows = max(reg_len, pas_len)
+
+            have_written_reg_totals = False
+            have_written_pas_totals = False
+            total_reg_p_wire = sum( reg["p_wire"] )
+            total_reg_p_pin  = sum( reg["p_pin"] )
+            total_pas_p_wire = sum( pas["p_wire"] )
+            total_pas_p_pin  = sum( pas["p_pin"] )
             
             for row_idx in range(num_rows):
             
                 row = []
                 
                 #
-                # Balanced columns
+                # regular columns
                 #
-                if bal and row_idx < bal_len:
+                if reg and row_idx < reg_len:
                 
                     row.extend([
                         "",
-                        bal["ohm_list_pins"][row_idx],
-                        dec_to_csv_str( bal["volt_list_pins" ][row_idx] ) ,
-                        dec_to_csv_str( bal["current_list_pins"][row_idx] ) ,
-                        dec_to_csv_str( bal["power_list_pins" ][row_idx] ) ,
-                        "", # total waste power placeholder
-                        dec_to_csv_str( bal["power_list_vrms" ][row_idx] ) ,
-                        "" # total board power placeholder
+                        reg["r_wire"][row_idx],
+                        reg["r_pin"][row_idx],
+                        dec_to_csv_str( reg["i_path"][row_idx]),
+                        dec_to_csv_str( reg["p_wire"][row_idx]),
+                        dec_to_csv_str( reg["p_pin"][row_idx] ),
                     ])
+
+                    if not have_written_reg_totals:
+                        have_written_reg_totals = True
+                        row.extend([
+                            dec_to_csv_str( total_reg_p_wire),
+                            dec_to_csv_str( total_reg_p_pin),
+                        ])
+                    else:
+                        row.extend([
+                            "",
+                            "",
+                        ])
                 else:
                 
-                    row.extend([""] * 6)
+                    row.extend([""] * 8)
+                
+                #
+                # passive balance columns
+                #
+                if pas and row_idx < pas_len:
+                    row.extend([
+                        "",
+                        pas["r_wire"][row_idx],
+                        pas["r_pin"][row_idx],
+                        dec_to_csv_str( pas["i_path"][row_idx]),
+                        dec_to_csv_str( pas["p_wire"][row_idx]),
+                        dec_to_csv_str( pas["p_pin"][row_idx] ),
+                    ])
+
+                    if not have_written_pas_totals:
+                        have_written_pas_totals = True
+                        row.extend([
+                            dec_to_csv_str( total_pas_p_wire),
+                            dec_to_csv_str( total_pas_p_pin),
+                        ])
+                    else:
+                        row.extend([
+                            "",
+                            "",
+                        ])
+                else:
+                    row.extend([""] * 8)
                 
                 #
                 # Spacer column
                 #
                 row.append("")
-                
-                #
-                # Balanced vrm columns
-                #
-                if bal_vrm and row_idx < bal_vrm_len:
-                
-                    row.extend([
-                        bal_vrm["ohm_list_pins"][row_idx],
-                        dec_to_csv_str( bal_vrm["volt_list_pins" ][row_idx] ) ,
-                        dec_to_csv_str( bal_vrm["current_list_pins"][row_idx] ) ,
-                        dec_to_csv_str( bal_vrm["power_list_pins" ][row_idx] ) ,
-                        "", # total waste power placeholder
-                        dec_to_csv_str( bal_vrm["power_list_vrms" ][row_idx] ) ,
-                        "" # total board power placeholder
-                    ])
-                else:
-                    row.extend([""] * 6)
-                
-                #
-                # Spacer column
-                #
-                row.append("")
-                
-                #
-                # Non-balanced columns
-                #
-                if nbal and row_idx < nbal_len:
-                    row.extend([
-                        nbal["ohm_list_pins"][row_idx],
-                        dec_to_csv_str( nbal["volt_list_pins" ][row_idx] ) ,
-                        dec_to_csv_str( nbal["current_list_pins"][row_idx] ) ,
-                        dec_to_csv_str( nbal["power_list_pins" ][row_idx] ) ,
-                        "", # total waste power placeholder
-                        dec_to_csv_str( nbal["power_list_vrms" ][row_idx] ) ,
-                        "" # total board power placeholder
-                    ])
-                else:
-                    row.extend([""] * 6)
                 
                 writer.writerow(row)
                 
@@ -436,7 +431,6 @@ def main():
             raise RuntimeError("regular power load sanity check failed")
 
         passive_p_tol = abs( power_vrm - p_passive)
-        print(passive_p_tol)
         if (passive_p_tol > expctd_p_tol):
             raise RuntimeError("passive balance power load sanity check failed")
 
@@ -461,21 +455,8 @@ def main():
         regular_csv_values_arr.append( regular_csv_values)
         passive_bal_csv_values_arr.append( passive_bal_csv_values) 
    
-    #print( regular_values)
-    #print( "------")
-    #print( passive_balance_values)
-
-    #r_wire, r_pin, p_wire, p_pin
     
-    #b_values = []
-    #nb_values = []
-    #bvrm_values = []
-    #for ohm_list in ohm_matrix:
-    #    b_values.append( values_with_balance( power_vrm, volt_psu, ohm_list ) )
-    #    nb_values.append( values_no_balance( power_vrm, volt_psu, ohm_list ) )
-    #    bvrm_values.append( values_with_vrm_balance(power_vrm, volt_psu, ohm_list) )
-    
-    #save_results_csv("results.csv", b_values, bvrm_values, nb_values)
+    save_results_csv("results.csv", regular_csv_values_arr, passive_bal_csv_values_arr)
     
 
 main()
