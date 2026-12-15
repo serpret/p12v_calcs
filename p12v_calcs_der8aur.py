@@ -24,19 +24,8 @@ volt_psu = 12 #voltage at PSU
 # r_path = r_wire + r_pin
 # p_wire
 # p_pin
-# i
+# i_path
 
-#r_path__matrix = [
-#    [ 0.01, 0.01, 0.01, 0.01 ], #all same
-#    [ 0.10, 0.01, 0.01, 0.01 ], #one pin bad
-#    [ 0.20, 0.01, 0.01, 0.01 ], #one pin really bad
-#    [ 0.10, 0.10, 0.01, 0.01 ], #two pins bad
-#    [ 0.10, 0.10, 0.10, 0.01 ], #three pins bad
-#    [ 0.01, 0.01, 0.01, 0.008 ], #one pin gradually getting better and better
-#    [ 0.01, 0.01, 0.01, 0.004 ],
-#    [ 0.01, 0.01, 0.01, 0.002 ],
-#    [ 0.01, 0.01, 0.01, 0.001 ],
-#]
 
 #assume 13mohm / meter copper wire resistance
 #assume nominal 3mohm pin resistance
@@ -392,16 +381,86 @@ def save_results_csv(filename, balanced_values, balanced_vrm_values, nonbalanced
     # nonbalanced_values
     #)
 
+def get_wire_pin_p( r_wire_arr, r_pin_arr, i_arr):
+    p_wire_arr = [ i**2*r for i,r in zip( i_arr, r_wire_arr)]
+    p_pin_arr = [ i**2*r for i,r in zip( i_arr, r_pin_arr)]
+
+    return (p_wire_arr, p_pin_arr)
+
 def main():
 
     regular_values = []
     passive_balance_values = []
 
+    regular_csv_values_arr =[]
+    passive_bal_csv_values_arr = []
+
     for idx_test_case in range( len( r_path_matrix1)):
         #print( idx_test_case)
         regular_values.append(          values_no_balance( power_vrm, volt_psu, r_path_matrix1[idx_test_case] ) )
         passive_balance_values.append(  values_no_balance( power_vrm, volt_psu, r_path_matrix2[idx_test_case] ) )
-    
+
+
+        regular_r_wire =  r_path_comp_matrix1[idx_test_case]["r_wire"]
+        regular_r_pin  =  r_path_comp_matrix1[idx_test_case]["r_pin"]
+        regular_i_path = regular_values[idx_test_case]["current_list_pins"]
+        passive_bal_r_wire =  r_path_comp_matrix2[idx_test_case]["r_wire"]
+        passive_bal_r_pin   =  r_path_comp_matrix2[idx_test_case]["r_pin"]
+        passive_bal_i_path = passive_balance_values[idx_test_case]["current_list_pins"]
+
+        (regular_p_wire, regular_p_pin)         = get_wire_pin_p( regular_r_wire, regular_r_pin, regular_i_path)
+        (passive_bal_p_wire, passive_bal_p_pin) = get_wire_pin_p( passive_bal_r_wire, passive_bal_r_pin, passive_bal_i_path)
+
+        #santiy checks to make sure the program didn't fail to calculate values correctly
+        #sanity check1: all voltage diffs across wire and pin resistances are roughly the same
+        expctd_volt_tolerance = 1e-9
+
+        #volt_diff = [ i*(r_w + r_p) for i,r_w,r_p in zip( regular_i_path, regular_r_wire, regular_r_pin)]
+        volt_reg = [ volt_psu-( i*(r_w + r_p)) for i,r_w,r_p in zip( regular_i_path, regular_r_wire, regular_r_pin)]
+        actual_volt_tolerance = max(volt_reg)-min(volt_reg)
+        if (actual_volt_tolerance > expctd_volt_tolerance):
+            raise RuntimeError("regular voltage sanity check failed")
+
+        #volt_diff = [ i*(r_w + r_p) for i,r_w,r_p in zip( passive_bal_i_path, passive_bal_r_wire, passive_bal_r_pin)]
+        volt_passive = [ volt_psu-( i*(r_w + r_p)) for i,r_w,r_p in zip( passive_bal_i_path, passive_bal_r_wire, passive_bal_r_pin)]
+        actual_volt_tolerance = max(volt_passive)-min(volt_passive)
+        if (actual_volt_tolerance > expctd_volt_tolerance):
+            raise RuntimeError("passive balance voltage sanity check failed")
+
+        #sanity check2: total power load downstream is roughly what we expect
+        expctd_p_tol = 1e-6
+        p_reg = sum(regular_i_path)*volt_reg[0]
+        p_passive = sum(passive_bal_i_path)*volt_passive[0]
+        actual_p_tol = abs( power_vrm - p_reg)
+        if (actual_p_tol > expctd_p_tol):
+            raise RuntimeError("regular power load sanity check failed")
+
+        passive_p_tol = abs( power_vrm - p_passive)
+        print(passive_p_tol)
+        if (passive_p_tol > expctd_p_tol):
+            raise RuntimeError("passive balance power load sanity check failed")
+
+
+
+        regular_csv_values = {
+            "r_wire": regular_r_wire,
+            "r_pin":  regular_r_pin, 
+            "i_path": regular_i_path,
+            "p_wire": regular_p_wire,
+            "p_pin":  regular_p_pin
+        } 
+
+        passive_bal_csv_values = {
+            "r_wire": passive_bal_r_wire,
+            "r_pin":  passive_bal_r_pin, 
+            "i_path": passive_bal_i_path,
+            "p_wire": passive_bal_p_wire,
+            "p_pin":  passive_bal_p_pin
+        }
+
+        regular_csv_values_arr.append( regular_csv_values)
+        passive_bal_csv_values_arr.append( passive_bal_csv_values) 
+   
     #print( regular_values)
     #print( "------")
     #print( passive_balance_values)
