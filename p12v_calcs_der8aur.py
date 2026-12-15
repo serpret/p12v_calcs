@@ -1,30 +1,11 @@
 #!/usr/bin/env python3
 import math
-#import numpy as np
 import sys
-#import matplotlib.pyplot as plt
-#import warnings
-#warnings.filterwarnings("error")
 
-#FL_ALM_ZERO = np.nextafter(0,1)
-#FL_ALM_INF = sys.float_info.max
-
-#ohm_matrix = [
-#
-# [ 0.020435, 0.235, 0.094, 0.042727, 0.05875, 0.156667],
-#
-#
-#]
+# ---------   USER PARAMETERS ----------------------------------------------
+#csv_num_dec = 3 #decimal points for calculatged values put in csv file
 power_vrm = 600 #total load power consumed
 volt_psu = 12 #voltage at PSU
-
-
-# r_wire
-# r_pin
-# r_path = r_wire + r_pin
-# p_wire
-# p_pin
-# i_path
 
 
 #assume 13mohm / meter copper wire resistance
@@ -34,7 +15,12 @@ volt_psu = 12 #voltage at PSU
 #r matrix with wire and pin components separate
 r_path_comp_matrix1 = [
         { "r_wire": [0.006, 0.006, 0.006, 0.006, 0.006, 0.006], "r_pin": [0.003, 0.003, 0.003, 0.003, 0.003, 0.003]}, #good pins
-        { "r_wire": [0.006, 0.006, 0.006, 0.006, 0.006, 0.006], "r_pin": [0.030, 0.003, 0.003, 0.003, 0.003, 0.003]}, #1 pin 30mohms
+        { "r_wire": [0.006, 0.006, 0.006, 0.006, 0.006, 0.006], "r_pin": [0.030, 0.003, 0.003, 0.003, 0.003, 0.003]}, #1 pin  30mohms
+        { "r_wire": [0.006, 0.006, 0.006, 0.006, 0.006, 0.006], "r_pin": [0.030, 0.030, 0.003, 0.003, 0.003, 0.003]}, #2 pins 30mohms
+        { "r_wire": [0.006, 0.006, 0.006, 0.006, 0.006, 0.006], "r_pin": [0.030, 0.030, 0.030, 0.030, 0.003, 0.003]}, #4 pins 30mohms
+        { "r_wire": [0.006, 0.006, 0.006, 0.006, 0.006, 0.006], "r_pin": [0.120, 0.003, 0.003, 0.003, 0.003, 0.003]}, #1 pin 120mohms
+        { "r_wire": [0.006, 0.006, 0.006, 0.006, 0.006, 0.006], "r_pin": [0.120, 0.120, 0.003, 0.003, 0.003, 0.003]}, #2 pins 120mohms
+        { "r_wire": [0.006, 0.006, 0.006, 0.006, 0.006, 0.006], "r_pin": [0.120, 0.120, 0.120, 0.120, 0.003, 0.003]}, #4 pins 120mohms
 ]
 
 
@@ -42,6 +28,11 @@ r_path_comp_matrix1 = [
 #however add extra resistance in the wire to simulate added passive
 #resistance for current balancing purposes
 r_passive_additional = 0.001
+
+# ---------  END USER PARAMETERS ----------------------------------------------
+
+
+
 
 r_path_comp_matrix2 = [
         {key: [x+ r_passive_additional for x in values] if key == "r_wire" else values[:] for key, values in row.items()}
@@ -242,6 +233,7 @@ def values_with_vrm_balance(power_vrm, volt_psu, ohm_list_pins):
 
 
 def dec_to_csv_str( a):
+    #csv_num_dec = 3 #decimal points for calculatged values put in csv file
     return f"{a:.3f}"
 
 import csv
