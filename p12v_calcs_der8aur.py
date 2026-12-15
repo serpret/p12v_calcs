@@ -238,7 +238,12 @@ def dec_to_csv_str( a):
 
 import csv
 
-def save_results_csv(filename, regular_values, passive_bal_values ):
+def save_results_csv(filename, v_psu, p_vrm_total, regular_values, passive_bal_values ):
+
+    init_parameters = [
+            ["volt_psu", v_psu],
+            ["power_vrm_total", p_vrm_total],
+    ]
 
     header = [
         [ "Note"             , ""       , ""     , "" ] ,
@@ -265,7 +270,10 @@ def save_results_csv(filename, regular_values, passive_bal_values ):
     
     with open(filename, "w", newline="") as f:
         writer = csv.writer(f)
-        
+
+        writer.writerow(init_parameters[0])
+        writer.writerow(init_parameters[1])
+        writer.writerow("")
         writer.writerow(header_t[0])
         writer.writerow(header_t[1])
         writer.writerow(header_t[2])
@@ -448,7 +456,7 @@ def main():
         passive_bal_csv_values_arr.append( passive_bal_csv_values) 
    
     
-    save_results_csv("results.csv", regular_csv_values_arr, passive_bal_csv_values_arr)
+    save_results_csv("results.csv", volt_psu, power_vrm, regular_csv_values_arr, passive_bal_csv_values_arr)
     
 
 main()
