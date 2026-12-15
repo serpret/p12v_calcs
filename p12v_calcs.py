@@ -371,17 +371,6 @@ def save_results_csv(filename, balanced_values, balanced_vrm_values, nonbalanced
     #)
 
 def main():
-    power_vrm = 400
-    volt_psu = 12
-    
-    #values = values_no_balance( power_vrm, volt_psu, ohm_matrix[1])
-    #print(values)
-    #
-    ##current_max_power = get_current_at_max_power_with_balance( volt_psu, ohm_matrix[0], iterations=2**11)
-    ##print( current_max_power)
-    #
-    #values = values_with_balance(power_vrm, volt_psu, ohm_matrix[1] )
-    #print(values)
     
     b_values = []
     nb_values = []
